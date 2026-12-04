@@ -113,7 +113,7 @@
     <h1>CouiSharp</h1>
     <p class="lede">按 ColorOS 17（COUI）的令牌做的一套 WinForms 控件库：12dp 超椭圆卡片、44dp 胶囊按钮、10dp 输入框；20 个图标全部自绘，透明度只靠底色合成，不做毛玻璃。</p>
     <div class="meta">
-      <span class="chip"><strong>0.2.2</strong></span>
+      <span class="chip"><strong>0.3.0</strong></span>
       <span class="chip"><strong>独立</strong> 于 MiuixSharp</span>
       <span class="chip">net8.0 / net6.0</span>
       <span class="chip">MIT</span>
@@ -185,6 +185,9 @@
       <div class="tile"><h3>CouiTextBox</h3><p>10dp 输入框，内嵌原生 TextBox 保 IME 与选区。</p></div>
       <div class="tile"><h3>CouiSlider</h3><p>4dp 轨道，方向键 / Home / End 可调。</p></div>
       <div class="tile"><h3>CouiProgressBar</h3><p>4dp 胶囊，确定与不确定两种模式。</p></div>
+      <div class="tile"><h3>CouiRow</h3><p>一行偏好项：标题 + 可选副标题，右侧挂一个 Trailing 控件，两块由同一次度量切开，不会互相覆盖。</p></div>
+      <div class="tile"><h3>CouiStack</h3><p>竖向堆叠卡内容，子控件按自身高度依次摆放；FitHeight 让卡片跟着内容长。</p></div>
+      <div class="tile"><h3>CouiLabel</h3><p>文字原语。窗口区域裁到字形本身，宽标签不会再把旁边的开关刷掉，空区域也不吃点击。</p></div>
     </div>
   </section>
 
@@ -217,7 +220,8 @@ card.Controls.AddRange(new Control[] { title, toggle, save });</pre>
           <tr><th>底色</th><td>自绘前先解析父级链路（含自定义 SurfaceColor），圆角外不会露出异物。</td></tr>
           <tr><th>文字</th><td>半透明令牌先与底色合成，再交给 TextRenderer，避免 GDI 把 26% 文字画成纯黑。</td></tr>
           <tr><th>字体</th><td>点数本身随 DPI 走，只额外乘用户显示比例，避免 150% 下双重放大。</td></tr>
-          <tr><th>毛玻璃</th><td>不做。CPU 模糊只能看到库自己画的像素，系统背板只给整个顶层窗口，两者都给不了页面内控件的透明底。</td></tr>
+          <tr><th>毛玻璃</th><td>不做。CPU 模糊只能看到库自己画的像素，系统背板只给整个顶层窗口，两者都给不了页面内控件的透明底。要在窗口上做 Mica / 亚克力，用 MiuixSharp 的 <code>MiuBackdrop.Apply(form, MiuSystemBackdrop.Mica)</code>，两个库互不依赖。</td></tr>
+          <tr><th>重叠</th><td>WinForms 子控件是整块不透明的窗口，谁在 z 序上层谁占那些像素。CouiLabel 把窗口区域裁到字形，宽标签不再吃掉旁边的控件；整行请用 CouiRow / CouiStack 排，别手算坐标。</td></tr>
           <tr><th>度量</th><td>句柄创建、DPI 变化、主题变化、尺寸变化都会触发 ApplyMetrics 重算。</td></tr>
         </tbody>
       </table>

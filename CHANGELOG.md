@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.3.0 — 2026-12-04
+
+Answers the field report from a real project: a label placed next to a switch made the switch
+disappear, and there was no container to lay such a row out with.
+
+### Fixed
+
+- **A wide label no longer erases its neighbour.** Every WinForms control is an opaque rectangle:
+  a label 460px wide that holds four characters still owns the pixels of its empty right half, and
+  when it is higher in z-order (the usual result of `Controls.Add(label)` before
+  `Controls.Add(switch)`) it paints card colour over the switch — left cap first, then all of it,
+  with no exception and nothing in the log. `CouiLabel` now trims its **window region** to the
+  glyphs: the empty area stops being the label's, so the neighbour shows through and stays
+  clickable. Measured with `WindowFromPoint`: a point 300px into a 460px label resolves to the card,
+  the switch at x=420 to the switch. The region is recomputed on text, font, alignment, wrap and
+  DPI changes, and an empty label collapses to one pixel instead of covering what is under it.
+
+### New
+
+- **`CouiRow`** — one preference row: title, optional `Detail` second line, and one `Trailing`
+  control pinned to the right edge. Both slots come from a single measurement, so they cannot
+  overlap; the title ellipsises inside the space that is left. `RowHeight` (48dp), `Gap` (12dp),
+  `TextInset` and `ShowDivider` cover the settings-screen cases.
+- **`CouiStack`** — vertical stack for card contents. Children are placed top to bottom at their own
+  height and stretched to the stack width, so no caller adds up row tops by hand.
+  `FitHeight`/`ContentHeight` let a card size itself from its content.
+
+### Docs
+
+- **Migrating off 0.2.1.** `CouiBackdropEffect` and `CouiBackdropStyle` are gone: delete the
+  `Apply`/`Clear` calls and the floating window that hosted them. `CouiControl.FillsBackdrop`
+  stays and has nothing to do with glass — it only stops glyph controls from painting a rectangle
+  of page colour behind an icon.
+- **Backdrop, and how it relates to MiuixSharp.** This library has no backdrop API and will not get
+  one; a DWM system backdrop can only be applied to a whole top-level window, so it cannot give a
+  control inside a page a translucent surface. If you want Mica or acrylic on the window itself,
+  use `MiuixSharp.Backdrop.MiuBackdrop.Apply(form, MiuSystemBackdrop.Mica)` from
+  [MiuixSharp-WinForms](https://github.com/Jonah-77/MiuixSharp-WinForms) and keep CouiSharp for the
+  content — the two libraries are independent and can be mixed in one project.
+
 ## 0.2.2 — 2026-11-20
 
 Drops frosted glass entirely. Neither of the two attempts survives: the CPU blur could only see the

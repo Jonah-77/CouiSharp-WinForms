@@ -205,17 +205,15 @@ public sealed class DemoForm : Form
 
     private CouiLabel RowText(CouiCard card, string text, int row, int width)
     {
-        // Never let a label grow past its own text. A label added before a chip or a slider sits
-        // above it in z-order, so an over-wide label paints card colour over the neighbour and
-        // clips its left cap, which reads as a chopped-off edge.
-        Font font = CouiTypography.Body();
-        int measured = TextRenderer.MeasureText(text, font).Width + Px(8);
+        // The label no longer has to be shrunk to its own text: its window region is clipped to the
+        // glyphs, so an over-wide label cannot paint over a neighbour any more. The width is kept
+        // explicit here only to show where the text area ends.
         var label = new CouiLabel
         {
             Text = text,
-            Font = font,
+            Font = CouiTypography.Body(),
             Bounds = new Rectangle(Px(16), Px(44) + Px(CouiShape.RowHeight) * row,
-                                   Math.Min(width, measured), Px(CouiShape.RowHeight))
+                                   width, Px(CouiShape.RowHeight))
         };
         card.Controls.Add(label);
         return label;
@@ -318,17 +316,25 @@ public sealed class DemoForm : Form
 
     private int BuildNotifications(int left, int y, int width)
     {
-        int height = Px(44) + Px(CouiShape.RowHeight) * 3 + Px(8);
-        var card = Card(left, ref y, width, height, "通知与声音");
+        const int rows = 3;
+        // The card height comes from the stack, not from a hand-counted 44 + row * n.
+        var card = Card(left, ref y, width, Px(44) + Px(CouiShape.RowHeight) * rows + Px(8), "通知与声音");
 
-        RowText(card, "允许通知", 0, width - Px(100));
-        RowSwitch(card, 0, true);
+        var stack = new CouiStack
+        {
+            Bounds = new Rectangle(Px(16), Px(40), width - Px(32), 0),
+            Spacing = 0
+        };
+        card.Controls.Add(stack);
 
-        RowText(card, "响铃", 1, width - Px(100));
-        RowSwitch(card, 1, true);
-
-        RowText(card, "锁屏显示详情", 2, width - Px(100));
-        RowSwitch(card, 2, false);
+        stack.Controls.Add(new CouiRow { Text = "允许通知", Trailing = new CouiSwitch { Checked = true } });
+        stack.Controls.Add(new CouiRow { Text = "响铃", Trailing = new CouiSwitch { Checked = true } });
+        stack.Controls.Add(new CouiRow
+        {
+            Text = "锁屏显示详情",
+            Detail = "通知内容会在锁屏上完整显示",
+            Trailing = new CouiSwitch { Checked = false }
+        });
         return y;
     }
 
@@ -452,7 +458,7 @@ public sealed class DemoForm : Form
             Variant = CouiButtonVariant.Text,
             Bounds = new Rectangle(Px(236), buttonY, Px(148), Px(CouiShape.ButtonHeight))
         };
-        text.Click += (_, _) => _status.Text = "CouiSharp 0.2.2";
+        text.Click += (_, _) => _status.Text = "CouiSharp 0.3.0";
         card.Controls.Add(text);
 
         return y;
@@ -494,9 +500,9 @@ public sealed class DemoForm : Form
 
         var lines = new[]
         {
-            "CouiSharp 0.2.2 · ColorOS 17 视觉令牌",
-            "20 个自绘图标 · 纯 GDI+ 自绘",
-            "与 MiuixSharp 相互独立"
+            "CouiSharp 0.3.0 · ColorOS 17 视觉令牌",
+            "新增 CouiRow / CouiStack 布局容器",
+            "20 个自绘图标 · 与 MiuixSharp 相互独立"
         };
 
         for (int i = 0; i < lines.Length; i++)

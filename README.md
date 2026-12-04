@@ -48,6 +48,8 @@ colors.
 | `CouiProgressBar` | 4dp capsule, determinate and indeterminate |
 | `CouiDivider` | 1dp rule with the 16dp leading inset |
 | `CouiLabel` | Text primitive so labels never leave stale pixels on a painted card |
+| `CouiRow` | One preference row: title + optional detail, one trailing control pinned right |
+| `CouiStack` | Vertical stack that places card children and can size the card from its content |
 | `CouiIcon` | Vector icon from the built-in set, stroked on a 24dp canvas in the theme colour |
 
 ## Icons
@@ -85,10 +87,28 @@ The demo in `samples/CouiSharp.Demo` is the same page shape as a ColorOS setting
 accepts `--dark`, `--light` and `--accent=green|purple|orange|teal` so visual states can be
 reproduced without clicking.
 
+Prefer rows over hand-placed labels when a control sits on the same line — the row splits the line
+between the text and the trailing control instead of letting both claim it:
+
+```csharp
+var stack = new CouiStack { Bounds = new Rectangle(16, 40, 396, 0) };
+stack.Controls.Add(new CouiRow { Text = "允许通知", Trailing = new CouiSwitch { Checked = true } });
+stack.Controls.Add(new CouiRow
+{
+    Text = "锁屏显示详情",
+    Detail = "通知内容会在锁屏上完整显示",
+    Trailing = new CouiSwitch()
+});
+card.Controls.Add(stack);
+```
+
 ## Design rules the controls follow
 
 1. **No `Region` clipping for rounded corners.** At 125–150% DPI a clipped region aliases into a
-   dashed edge. Every control paints its own squircle path instead.
+   dashed edge. Every control paints its own squircle path instead. (`CouiLabel` is the one user of
+   a region, and it clips a *rectangle* to the glyphs rather than rounding anything — a WinForms
+   control owns every pixel of its bounds, so this is the only way an oversized label can stop
+   covering the control beside it.)
 2. **Paint the backdrop first.** `CouiBackdrop.Resolve` walks the parent chain (including custom
    surfaces exposed through `SurfaceColor`), so a rounded corner never shows a foreign color.
 3. **Never declare `ControlStyles.Opaque`.** It would skip the backdrop fill; the library fills a
@@ -118,6 +138,15 @@ PerMonitorV2 aware.
   system backdrop ships here: GDI+ cannot sample the pixels behind a control, and a system backdrop
   only works on a whole top-level window, never on a panel inside a page. Anything translucent
   needs a compositor (Direct2D / Composition), which is out of scope.
+- **No backdrop API, deliberately.** If the window itself should be Mica or acrylic, that is a
+  top-level window concern and belongs to
+  [`MiuixSharp-WinForms`](https://github.com/Jonah-77/MiuixSharp-WinForms) —
+  `MiuBackdrop.Apply(form, MiuSystemBackdrop.Mica)`. The two libraries are independent; mixing
+  CouiSharp content into a MiuixSharp window is a supported combination, and neither library
+  reaches into the other's surface.
+- **Children do not composite across z-order.** A WinForms control paints its whole client area, so
+  two controls that overlap keep whichever is higher in z-order. Use `CouiRow`/`CouiStack` (or place
+  the interactive control first) instead of stacking labels on top of controls.
 - No shader-based squircle, no metaball/ Lottie effects, no navigation stack — those are COUI
   modules that need effects WinForms cannot cheaply provide.
 - Icon set is the 20 hand-drawn outlines above; COUI's `coui-icons` pack is larger and is not
